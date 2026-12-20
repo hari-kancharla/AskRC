@@ -11,3 +11,6 @@ src/data_pipeline/.env
 src/model/.env
 askrc-env/
 .dvc/config.local
+research/data/
+research/experiments/checkpoints/
+research/experiments/results/*.json
