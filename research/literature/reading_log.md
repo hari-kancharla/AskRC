@@ -70,3 +70,18 @@
 - **ICLR**: moderate (applied-RAG flavor)
 
 **Recommended primary target: SIGIR or ACL.**
+
+## 2026 arXiv preprints found by the LiteratureAgent (research/tools/literature_scan.py)
+
+| arXiv | Title | Relevance |
+|---|---|---|
+| 2603.21172 | Entropy Alone is Insufficient for Safe Selective Prediction in LLMs | Argues entropy alone is not a safe selective signal; motivates feature-aware confidence. |
+| 2603.35794 | Sieve and Sage: Efficient Distraction Filtering for Reliable RALM Abstention | RALMs must learn to abstain when evidence is insufficient; decompose instead of monolithic LLM. |
+| 2410.24029 | Joint Training for Selective Prediction | End-to-end joint training of selection and prediction; supports the joint objective in CERV. |
+| 2203.00211 | Investigating Selective Prediction Approaches Across Several Tasks in IID, OOD, and Advers… | OOD/adversarial analysis of selective prediction; supports distribution-shift protocol. |
+| 2601.22570 | Leveraging Data to Say No: Memory Augmented Plug-and-Pipe Selective Prediction | Abstention via memory augmentation; competitive with learned calibrators. |
+| 2604.17716 | Concurrent Criterion Validation of a Validity Screen for LLM Confidence Signals | Confidence signals need concurrent validity screening. |
+| 2604.18419 | Knowing When to Quit: A Principled Framework for Dynamic Abstention in LLM Reasoning | Dynamic abstention in reasoning; contrasts with static RAG abstention. |
+| 2512.20854 | RAGPart & RAGMask: Retrieval-Stage Defenses Against Corpus Poisoning | Corpus poisoning in RAG; contamination check relevance. |
+| 2609.30756 | Near-Oracle KV Selection via Pre-hoc Sparsity for Long-Context Inference | Long-context inference; relevant to passage truncation (max_seq_len) issues. |
+
