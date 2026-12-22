@@ -180,6 +180,8 @@ def false_answer_rate_at_coverage(confidences, correctness, target_coverage=0.8)
 def bootstrap_ci(values_a, values_b, metric_fn, n_bootstrap=1000,
                  alpha=0.05, seed=42):
     """Paired bootstrap CI for difference metric_a - metric_b."""
+    values_a = np.asarray(values_a, dtype=np.float64)
+    values_b = np.asarray(values_b, dtype=np.float64)
     rng = np.random.RandomState(seed)
     n = len(values_a)
     diffs = []
