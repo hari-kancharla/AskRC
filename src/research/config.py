@@ -9,7 +9,7 @@ import os
 from dataclasses import dataclass, field
 from typing import List, Optional
 
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA_DIR = os.path.join(REPO_ROOT, "research", "data")
 RESULTS_DIR = os.path.join(REPO_ROOT, "research", "experiments", "results")
 CONFIG_DIR = os.path.join(REPO_ROOT, "research", "experiments", "configs")
