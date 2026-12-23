@@ -219,6 +219,28 @@ class CERVModule(nn.Module):
         answers = [ro.get("answer_text", "") for ro in reader_outputs]
         reader_conf = [ro.get("confidence", 0.0) for ro in reader_outputs]
         no_answer_prob = [ro.get("no_answer_prob", 0.0) for ro in reader_outputs]
+        # Robustness: pad missing per-passage reader outputs with
+        # "no answer" entries so the batch is never empty.
+        n_passages = len(passages)
+        if len(answers) < n_passages:
+            answers += [""] * (n_passages - len(answers))
+        if len(reader_conf) < n_passages:
+            reader_conf += [0.0] * (n_passages - len(reader_conf))
+        if len(no_answer_prob) < n_passages:
+            no_answer_prob += [1.0] * (n_passages - len(no_answer_prob))
+
+        if n_passages == 0:
+            return CERVPrediction(
+                confidence=0.0,
+                abstain=True,
+                answer_text="",
+                passage_id=0,
+                usefulness_scores=[],
+                support_scores=[],
+                weights=[],
+                reader_confidence=0.0,
+                no_answer_prob=0.0,
+            )
 
         input_ids_all = []
         attention_mask_all = []
@@ -243,9 +265,10 @@ class CERVModule(nn.Module):
         input_ids_t = torch.tensor(input_ids_all, dtype=torch.long).to(self.device)
         mask_t = torch.tensor(attention_mask_all, dtype=torch.long).to(self.device)
 
-        offsets = [0]
-        for _ in passages:
-            offsets.append(offsets[-1] + 1)
+        # One question (n_items=1) whose rows are the k retrieved passages.
+        # item_offsets must therefore be [0, k] so that the single item's
+        # passage slice is u[0:k], v[0:k], cls[0:k].
+        offsets = [0, len(passages)]
 
         with torch.no_grad():
             out = self.forward(
@@ -264,14 +287,24 @@ class CERVModule(nn.Module):
         v_list = [float(x) for x in out["v"]]
         alpha_list = [float(x) for x in out["item_weights"][0]]
 
-        best_idx = int(max(range(len(u_list)), key=lambda i: u_list[i])) \
-            if u_list else 0
+        # Select the passage with the highest reader confidence; if its
+        # reader output is a no-answer, the candidate answer is empty.
+        if reader_conf:
+            best_idx = int(max(range(len(reader_conf)),
+                                key=lambda i: reader_conf[i]))
+        else:
+            best_idx = 0
+        best_is_no_answer = True
+        if reader_outputs and best_idx < len(reader_outputs):
+            best_is_no_answer = bool(
+                reader_outputs[best_idx].get("is_no_answer", False))
         abstain = confidence < threshold
+        answer_text = "" if (abstain or best_is_no_answer) else answers[best_idx]
 
         return CERVPrediction(
             confidence=confidence,
             abstain=abstain,
-            answer_text=answers[best_idx] if not abstain else "",
+            answer_text=answer_text,
             passage_id=best_idx,
             usefulness_scores=u_list,
             support_scores=v_list,
