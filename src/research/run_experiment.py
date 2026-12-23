@@ -204,7 +204,13 @@ def main(config_path: Optional[str] = None):
     print(f"[experiment] device={device} seed={config.seed}")
     print(f"[experiment] subsets train={config.train_subset} val={config.val_subset} test={config.test_subset}")
 
-    train_ex, val_ex, test_ex = load_squad(config.train_subset, config.val_subset, config.test_subset)
+    if config.dataset_name == "synthetic":
+        from .synthetic_data import load_synthetic_dataset
+        train_ex, val_ex, test_ex = load_synthetic_dataset(
+            config.train_subset, config.val_subset, config.test_subset)
+    else:
+        train_ex, val_ex, test_ex = load_squad(
+            config.train_subset, config.val_subset, config.test_subset)
     retriever = build_retriever(train_ex, config, device)
     reader = train_reader(train_ex, val_ex, config, device)
 
