@@ -89,6 +89,7 @@ class ExperimentConfig:
     seed: int = 42
     num_seeds: int = 5
     gradient_accumulation_steps: int = 4
+    mc_samples: int = 5  # MC-dropout samples for the B5 baseline
 
     # Evaluation
     n_bootstrap: int = 1000

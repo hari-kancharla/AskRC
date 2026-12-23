@@ -213,7 +213,8 @@ def main(config_path: Optional[str] = None):
                             top_k=config.retrieval.top_k, device=device)
     results["B4_MaxProb"] = evaluate_system("B4_MaxProb", base_pipe, test_items, config)
 
-    unc_reader = UncertaintyReader(reader, temperature=1.0, mc_samples=10)
+    unc_reader = UncertaintyReader(reader, temperature=1.0,
+                                   mc_samples=config.mc_samples)
 
     class MCDropoutPipeline:
         def __init__(self, bp, ur):
@@ -237,8 +238,31 @@ def main(config_path: Optional[str] = None):
                                               test_items, config)
 
     unc_reader_ts = UncertaintyReader(reader, temperature=2.0, mc_samples=1)
+
+    class TempScalePipeline:
+        """Post-hoc temperature scaling on the best reader's confidence."""
+        def __init__(self, bp, ur):
+            self.bp = bp
+            self.ur = ur
+
+        def answer(self, question, return_details=False):
+            res = self.bp.answer(question, return_details=False)
+            best_conf = -1.0
+            for r in self.bp.retriever.retrieve(question,
+                                                 top_k=self.bp.top_k):
+                c = self.ur.temperature_confidence(question, r[1])
+                if c > best_conf:
+                    best_conf = c
+            if best_conf < 0.0:
+                best_conf = 0.0
+            res["confidence"] = float(best_conf)
+            res["abstain"] = best_conf < self.bp.abstain_threshold
+            if res["abstain"]:
+                res["answer"] = ""
+            return res
+
     results["B6_TempScale"] = evaluate_system("B6_TempScale",
-                                              MCDropoutPipeline(base_pipe, unc_reader_ts),
+                                              TempScalePipeline(base_pipe, unc_reader_ts),
                                               test_items, config)
 
     class ForcedPipeline:
