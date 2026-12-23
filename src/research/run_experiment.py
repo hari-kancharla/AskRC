@@ -44,7 +44,14 @@ def set_seed(seed: int):
 def load_squad(subset_train: Optional[int] = None,
                subset_val: Optional[int] = None,
                subset_test: Optional[int] = None):
-    ds = load_dataset("squad_v2")
+    """Load SQuAD v1.1 (rajpurkar/squad) and synthesize unanswerable examples.
+
+    SQuAD v1.1 is fully answerable. To study abstention on unanswerable questions
+    (central to the CERV hypothesis), we synthesize unanswerable examples by
+    pairing each question with a context that does NOT contain its answer.
+    This yields a controlled answerable / unanswerable mix.
+    """
+    ds = load_dataset("rajpurkar/squad")
     train = ds["train"]
     val = ds["validation"]
     n_val = len(val)
@@ -53,12 +60,43 @@ def load_squad(subset_train: Optional[int] = None,
     test_data = val.select(range(half, n_val))
 
     def to_list(d, n):
-        items = [d[i] for i in range(len(d))]
-        if n is not None:
-            items = items[:n]
-        return items
+        if n is None:
+            return [d[i] for i in range(len(d))]
+        # Slice directly instead of materializing the full split first
+        # (the train split has ~87k examples).
+        return [d[i] for i in range(min(n, len(d)))]
 
-    return to_list(train, subset_train), to_list(val_data, subset_val), to_list(test_data, subset_test)
+    train_items = to_list(train, subset_train)
+    val_items = to_list(val_data, subset_val)
+    test_items = to_list(test_data, subset_test)
+
+    # Add synthesized unanswerable examples: question + a context without the answer
+    def add_unanswerable(items, frac=0.5):
+        contexts = [ex["context"] for ex in items]
+        rng = np.random.RandomState(7)
+        out = list(items)
+        n_un = int(len(items) * frac)
+        for _ in range(n_un):
+            src = items[rng.randint(len(items))]
+            different = [c for c in contexts if c != src["context"]]
+            if not different:
+                continue
+            ctx = different[rng.randint(len(different))]
+            out.append({
+                "id": src["id"] + "_unans",
+                "title": src.get("title", ""),
+                "context": ctx,
+                "question": src["question"],
+                "answers": {"text": [], "answer_start": []},
+                "is_impossible": True,
+            })
+        rng.shuffle(out)
+        return out
+
+    train_items = add_unanswerable(train_items, frac=0.4)
+    val_items = add_unanswerable(val_items, frac=0.5)
+    test_items = add_unanswerable(test_items, frac=0.5)
+    return train_items, val_items, test_items
 
 
 def _qex_from(ex: Dict) -> QAExample:
